@@ -1,0 +1,125 @@
+@model EmployeeAttendanceSystem.Models.Employee
+@{
+    ViewData["Title"] = "Register Employee";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="mb-1"><i class="fa-solid fa-user-plus text-primary me-2"></i>Register Employee</h2>
+                <p class="text-secondary mb-0">Create credentials and profile for a new staff member.</p>
+            </div>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to List
+            </a>
+        </div>
+
+        <div class="glass-panel">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                
+                <div asp-validation-summary="All" class="text-danger mb-3" style="font-size: 0.9rem;"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="FirstName" class="form-label text-secondary">First Name</label>
+                        <input asp-for="FirstName" class="form-control" placeholder="John" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="LastName" class="form-label text-secondary">Last Name</label>
+                        <input asp-for="LastName" class="form-control" placeholder="Doe" required />
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="JobTitle" class="form-label text-secondary">Job Title</label>
+                        <input asp-for="JobTitle" class="form-control" placeholder="Senior Software Engineer" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Department" class="form-label text-secondary">Department</label>
+                        <input asp-for="Department" class="form-control" placeholder="Engineering" required />
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label asp-for="Email" class="form-label text-secondary">Email Address</label>
+                        <input asp-for="Email" type="email" class="form-control" placeholder="john.doe@company.com" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PhoneNumber" class="form-label text-secondary">Phone Number</label>
+                        <input asp-for="PhoneNumber" type="tel" class="form-control" placeholder="+1-555-0100" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-secondary">Initial Account Password</label>
+                        <input name="password" type="password" class="form-control" placeholder="Min. 6 characters" required />
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3">
+                        <label asp-for="Role" class="form-label text-secondary">Access Role</label>
+                        <select asp-for="Role" class="form-select">
+                            <option value="Employee">Employee (Standard View)</option>
+                            <option value="HR">HR Manager</option>
+                            <option value="Admin">System Administrator</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Status" class="form-label text-secondary">Account Status</label>
+                        <select asp-for="Status" class="form-select">
+                            <option value="Active">Active</option>
+                            <option value="Suspended">Suspended</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="JoiningDate" class="form-label text-secondary">Date of Joining</label>
+                        <input asp-for="JoiningDate" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="BaseSalary" class="form-label text-secondary">Monthly Base Salary ($)</label>
+                        <input asp-for="BaseSalary" type="number" step="0.01" class="form-control" placeholder="50000.00" required />
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <h5 class="mt-4 mb-2"><i class="fa-solid fa-location-crosshairs text-primary me-2"></i>Designated Office Coordinates</h5>
+                    <p class="text-secondary" style="font-size: 0.85rem; margin-top:-5px;">Used to validate distance limits during Clock-In. Defaults to main headquarters.</p>
+                    
+                    <div class="col-md-6">
+                        <label asp-for="OfficeLatitude" class="form-label text-secondary">Latitude</label>
+                        <input asp-for="OfficeLatitude" type="number" step="0.000001" class="form-control" value="12.971598" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="OfficeLongitude" class="form-label text-secondary">Longitude</label>
+                        <input asp-for="OfficeLongitude" type="number" step="0.000001" class="form-control" value="77.594566" required />
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <h5 class="mt-2 mb-2"><i class="fa-solid fa-umbrella-beach text-primary me-2"></i>Initial Annual Leave Allowances (Days)</h5>
+                    <div class="col-md-4">
+                        <label asp-for="LeaveBalanceSick" class="form-label text-secondary">Sick Leaves</label>
+                        <input asp-for="LeaveBalanceSick" type="number" class="form-control" value="10" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="LeaveBalanceCasual" class="form-label text-secondary">Casual Leaves</label>
+                        <input asp-for="LeaveBalanceCasual" type="number" class="form-control" value="15" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="LeaveBalanceAnnual" class="form-label text-secondary">Annual Leaves</label>
+                        <input asp-for="LeaveBalanceAnnual" type="number" class="form-control" value="20" required />
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top border-secondary text-end">
+                    <button type="submit" class="btn btn-primary px-4 py-2">
+                        <i class="fa-solid fa-circle-check me-1"></i> Register Employee
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

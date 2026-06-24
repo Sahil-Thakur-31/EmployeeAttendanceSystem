@@ -1,0 +1,28 @@
+@model EmployeeAttendanceSystem.Models.Employee
+@{
+    ViewData["Title"] = "Delete Employee";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="glass-panel border-danger text-center p-5">
+            <i class="fa-solid fa-triangle-exclamation text-danger mb-4" style="font-size: 4rem;"></i>
+            <h3 class="text-danger mb-2">Delete Employee Profile</h3>
+            <p class="text-secondary mb-4">Are you sure you want to permanently delete the profile for <strong>@Model.FullName</strong> (@Model.Email)? This will cascade delete all linked attendance logs, leave histories, and payroll sheets!</p>
+
+            <form asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                
+                <div class="d-flex justify-content-center gap-3">
+                    <button type="submit" class="btn btn-danger px-4 py-2">
+                        <i class="fa-solid fa-trash me-1"></i> Yes, Delete Record
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary px-4 py-2">
+                        <i class="fa-solid fa-xmark me-1"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

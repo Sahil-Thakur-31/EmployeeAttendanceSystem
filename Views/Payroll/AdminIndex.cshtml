@@ -1,0 +1,207 @@
+@model IEnumerable<EmployeeAttendanceSystem.Models.Employee>
+@{
+    ViewData["Title"] = "Process Payroll";
+    var processedPayrolls = (List<EmployeeAttendanceSystem.Models.Payroll>)(ViewBag.ProcessedPayrolls ?? new List<EmployeeAttendanceSystem.Models.Payroll>());
+    var myPayrolls = (List<EmployeeAttendanceSystem.Models.Payroll>)(ViewBag.MyPayrolls ?? new List<EmployeeAttendanceSystem.Models.Payroll>());
+}
+
+<div class="mb-4">
+    <h2 class="mb-1"><i class="fa-solid fa-file-invoice-dollar text-primary me-2"></i>Payroll Portal</h2>
+    <p class="text-secondary mb-0">Compute monthly net salaries for staff members, or access your own personal payslips.</p>
+</div>
+
+<!-- Tabs Navigation -->
+<ul class="nav nav-tabs mb-4 border-secondary" id="payrollTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active text-white bg-transparent border-0 border-bottom border-primary pb-2 px-3 me-2" id="staff-payroll-tab" data-bs-toggle="tab" data-bs-target="#staff-payroll" type="button" role="tab" aria-controls="staff-payroll" aria-selected="true" style="font-weight:500;">
+            <i class="fa-solid fa-calculator me-1 text-primary"></i> Staff Processing
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link text-white bg-transparent border-0 pb-2 px-3" id="my-payroll-tab" data-bs-toggle="tab" data-bs-target="#my-payroll" type="button" role="tab" aria-controls="my-payroll" aria-selected="false" style="font-weight:500;">
+            <i class="fa-solid fa-receipt me-1 text-primary"></i> My Payslips
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="payrollTabsContent">
+    
+    <!-- Tab 1: Staff Payroll Processing -->
+    <div class="tab-pane fade show active" id="staff-payroll" role="tabpanel" aria-labelledby="staff-payroll-tab">
+        <!-- Date Selection Bar -->
+        <div class="glass-panel mb-4 p-3">
+            <form asp-action="Index" method="get" class="row g-3 align-items-center">
+                <div class="col-md-3">
+                    <select name="month" class="form-select text-white bg-dark border-secondary">
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            <option value="@m" selected="@(m == ViewBag.SelectedMonth)">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(m)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="year" class="form-select text-white bg-dark border-secondary">
+                        @for (int y = DateTime.Today.Year - 2; y <= DateTime.Today.Year + 1; y++)
+                        {
+                            <option value="@y" selected="@(y == ViewBag.SelectedYear)">@y</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary px-4">Load Target Month</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="row g-4">
+            <!-- Unprocessed Employees -->
+            <div class="col-lg-6">
+                <div class="glass-panel h-100">
+                    <h4 class="mb-3 text-secondary"><i class="fa-solid fa-user-minus text-warning me-2"></i>Unprocessed Employees</h4>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-glass table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Base Salary</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{
+                                    var unprocessedEmployees = Model.Where(e => !processedPayrolls.Any(p => p.EmployeeId == e.Id)).ToList();
+                                }
+                                @if (unprocessedEmployees.Any())
+                                {
+                                    @foreach (var emp in unprocessedEmployees)
+                                    {
+                                        <tr>
+                                            <td class="font-weight-bold">@emp.FullName</td>
+                                            <td>$@emp.BaseSalary.ToString("N2")</td>
+                                            <td class="text-end">
+                                                <form asp-action="Process" method="post" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="employeeId" value="@emp.Id" />
+                                                    <input type="hidden" name="month" value="@ViewBag.SelectedMonth" />
+                                                    <input type="hidden" name="year" value="@ViewBag.SelectedYear" />
+                                                    <button type="submit" class="btn btn-primary btn-sm">
+                                                        <i class="fa-solid fa-calculator me-1"></i> Calculate
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center py-4 text-secondary">All employees have been processed for this period.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Processed Payrolls list -->
+            <div class="col-lg-6">
+                <div class="glass-panel h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="mb-0 text-success"><i class="fa-solid fa-circle-check me-2"></i>Processed Payrolls</h4>
+                        @if (processedPayrolls.Any())
+                        {
+                            <a href="/Report/ExportPayrollExcel?month=@ViewBag.SelectedMonth&year=@ViewBag.SelectedYear" class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+                            </a>
+                        }
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-glass table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Net Pay</th>
+                                    <th class="text-end">Slip</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (processedPayrolls.Any())
+                                {
+                                    @foreach (var pr in processedPayrolls)
+                                    {
+                                        <tr>
+                                            <td class="font-weight-bold">@pr.Employee?.FullName</td>
+                                            <td class="text-success font-weight-bold">$@pr.NetSalary.ToString("N2")</td>
+                                            <td class="text-end">
+                                                <a asp-action="Details" asp-route-id="@pr.Id" class="btn btn-secondary btn-sm" title="View details">
+                                                    <i class="fa-solid fa-receipt"></i> View Slip
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center py-4 text-secondary">No payroll slips processed for this period yet.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tab 2: My Payslips -->
+    <div class="tab-pane fade" id="my-payroll" role="tabpanel" aria-labelledby="my-payroll-tab">
+        <div class="glass-panel">
+            <h4 class="mb-3 text-secondary"><i class="fa-solid fa-receipt me-2"></i>My Salary slips</h4>
+            <div class="table-responsive">
+                <table class="table table-dark table-glass table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Payroll Period</th>
+                            <th>Basic Salary</th>
+                            <th>Overtime Pay</th>
+                            <th>Deductions</th>
+                            <th>Net Amount</th>
+                            <th>Processed Date</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (myPayrolls.Any())
+                        {
+                            @foreach (var pr in myPayrolls)
+                            {
+                                var monthName = System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(pr.Month);
+                                <tr>
+                                    <td class="font-weight-bold text-white">@monthName @pr.Year</td>
+                                    <td>$@pr.BaseSalary.ToString("N2")</td>
+                                    <td class="text-success">+$@pr.OvertimePay.ToString("N2")</td>
+                                    <td class="text-danger">-$@pr.Deductions.ToString("N2")</td>
+                                    <td class="text-success font-weight-bold fs-6">$@pr.NetSalary.ToString("N2")</td>
+                                    <td>@pr.ProcessedDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="text-end">
+                                        <a asp-action="Details" asp-route-id="@pr.Id" class="btn btn-secondary btn-sm">
+                                            <i class="fa-solid fa-print me-1"></i> View & Print
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-secondary">No personal payroll logs found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

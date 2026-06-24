@@ -1,0 +1,133 @@
+@model IEnumerable<EmployeeAttendanceSystem.Models.AuditLog>
+@{
+    ViewData["Title"] = "System Audit Explorer";
+}
+
+<div class="mb-4">
+    <h2 class="mb-1"><i class="fa-solid fa-list-check text-primary me-2"></i>System Audit Explorer</h2>
+    <p class="text-secondary mb-0">Browse corporate audit histories, user login statuses, geolocation locks, and security events.</p>
+</div>
+
+<!-- Search & Filtering Bar -->
+<div class="glass-panel mb-4 p-3">
+    <form asp-action="Index" method="get" class="row g-3 align-items-center">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text" name="searchString" class="form-control" placeholder="Search by operator or log description..." value="@ViewBag.SearchString" />
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select name="actionFilter" class="form-select bg-dark text-white border-secondary">
+                <option value="">All Action Types</option>
+                @if (ViewBag.ActionTypes != null)
+                {
+                    @foreach (var type in (List<string>)ViewBag.ActionTypes)
+                    {
+                        <option value="@type" selected="@(type == ViewBag.ActionFilter)">@type</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter Logs</button>
+            <a asp-action="Index" class="btn btn-secondary"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Logs list -->
+<div class="glass-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3 text-secondary" style="font-size: 0.9rem;">
+        <div>Total Logs Found: <span class="text-white font-weight-bold">@ViewBag.TotalCount</span></div>
+        <div>Page @ViewBag.CurrentPage of @ViewBag.TotalPages</div>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table table-dark table-glass table-hover align-middle mb-0" style="font-size:0.9rem;">
+            <thead>
+                <tr>
+                    <th style="width: 15%;">Timestamp</th>
+                    <th style="width: 15%;">Action</th>
+                    <th style="width: 35%;">Details</th>
+                    <th style="width: 15%;">Performed By</th>
+                    <th style="width: 20%;">Security Meta</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    @foreach (var log in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="text-white">@log.Timestamp.ToString("yyyy-MM-dd")</div>
+                                <small class="text-secondary">@log.Timestamp.ToString("hh:mm:ss tt")</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark border border-secondary text-light">@log.Action</span>
+                            </td>
+                            <td style="word-break: break-word; max-width: 300px;">
+                                @log.Details
+                            </td>
+                            <td class="font-weight-bold">@log.PerformedBy</td>
+                            <td class="text-secondary" style="font-size:0.75rem;">
+                                <div class="d-flex align-items-center mb-1">
+                                    <i class="fa-solid fa-network-wired text-muted me-1" style="width:12px;"></i>
+                                    <span>IP: @(string.IsNullOrEmpty(log.IpAddress) ? "Unknown" : log.IpAddress)</span>
+                                </div>
+                                <div class="d-flex align-items-center text-truncate" style="max-width: 160px;" title="@log.UserAgent">
+                                    <i class="fa-solid fa-laptop text-muted me-1" style="width:12px;"></i>
+                                    <span>UA: @(string.IsNullOrEmpty(log.UserAgent) ? "System Process" : log.UserAgent)</span>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-secondary">No audit logs matching selection.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination buttons -->
+    @if (ViewBag.TotalPages > 1)
+    {
+        <div class="d-flex justify-content-center mt-4">
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-dark mb-0 gap-2">
+                    <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                        <a class="btn btn-secondary btn-sm" href="/AuditLog?page=@(ViewBag.CurrentPage - 1)&searchString=@ViewBag.SearchString&actionFilter=@ViewBag.ActionFilter">
+                            <i class="fa-solid fa-angle-left"></i> Previous
+                        </a>
+                    </li>
+                    @for (int p = 1; p <= ViewBag.TotalPages; p++)
+                    {
+                        // Limit number of pagination buttons shown
+                        if (p == 1 || p == ViewBag.TotalPages || Math.Abs(p - (int)ViewBag.CurrentPage) <= 2)
+                        {
+                            <li class="page-item">
+                                <a class="btn btn-sm @(p == ViewBag.CurrentPage ? "btn-primary" : "btn-secondary")" href="/AuditLog?page=@p&searchString=@ViewBag.SearchString&actionFilter=@ViewBag.ActionFilter">
+                                    @p
+                                </a>
+                            </li>
+                        }
+                        else if (p == 2 || p == ViewBag.TotalPages - 1)
+                        {
+                            <li class="page-item disabled"><span class="px-2 text-secondary">...</span></li>
+                        }
+                    }
+                    <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                        <a class="btn btn-secondary btn-sm" href="/AuditLog?page=@(ViewBag.CurrentPage + 1)&searchString=@ViewBag.SearchString&actionFilter=@ViewBag.ActionFilter">
+                            Next <i class="fa-solid fa-angle-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

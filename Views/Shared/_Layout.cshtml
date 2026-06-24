@@ -1,0 +1,237 @@
+@using System.Security.Claims
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Enterprise Attendance Portal</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-glass navbar-dark box-shadow mb-4 py-3">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="fa-solid fa-network-wired text-primary me-2 fs-4"></i>
+                    <span>EMS Portal</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1 ms-3">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link px-3 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">
+                                    <i class="fa-solid fa-chart-line me-1"></i> Dashboard
+                                </a>
+                            </li>
+                            @if (User.IsInRole("Admin") || User.IsInRole("HR"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link px-3 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Employee" ? "active" : "")" asp-controller="Employee" asp-action="Index">
+                                        <i class="fa-solid fa-users me-1"></i> Employees
+                                    </a>
+                                </li>
+                            }
+                            <li class="nav-item">
+                                <a class="nav-link px-3 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Attendance" ? "active" : "")" asp-controller="Attendance" asp-action="Index">
+                                    <i class="fa-solid fa-clock-rotate-left me-1"></i> Attendance
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link px-3 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Leave" ? "active" : "")" asp-controller="Leave" asp-action="Index">
+                                    <i class="fa-solid fa-calendar-day me-1"></i> Leaves
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link px-3 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Payroll" ? "active" : "")" asp-controller="Payroll" asp-action="Index">
+                                    <i class="fa-solid fa-file-invoice-dollar me-1"></i> Payroll
+                                </a>
+                            </li>
+                            @if (User.IsInRole("Admin") || User.IsInRole("HR"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link px-3 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" ? "active" : "")" asp-controller="Report" asp-action="Index">
+                                        <i class="fa-solid fa-file-excel me-1"></i> Reports
+                                    </a>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <ul class="navbar-nav">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (User.IsInRole("Admin") || User.IsInRole("HR"))
+                            {
+                                <!-- Notification Center Dropdown -->
+                                <li class="nav-item dropdown me-3 align-self-center">
+                                    <a class="nav-link dropdown-toggle text-white p-0 position-relative" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" onclick="loadNotifications()" style="font-size: 1.15rem; line-height: 1;">
+                                        <i class="fa-regular fa-bell"></i>
+                                        <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" id="notificationBadge" style="display:none; transform: translate(-30%, -20%) !important;">
+                                            <span class="visually-hidden">New alerts</span>
+                                        </span>
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark border-secondary bg-dark shadow-lg mt-2 p-0" aria-labelledby="notificationDropdown" style="width: 320px; font-size: 0.85rem; border-radius: 12px; overflow: hidden;">
+                                        <li class="px-3 py-2 border-bottom border-secondary d-flex justify-content-between align-items-center">
+                                            <span class="font-weight-bold text-white">System Alerts</span>
+                                            <span class="badge bg-primary" id="notificationCount">0</span>
+                                        </li>
+                                        <div id="notificationList" style="max-height: 280px; overflow-y: auto;">
+                                            <li class="px-3 py-4 text-center text-secondary">
+                                                <i class="fa-solid fa-spinner fa-spin me-1"></i> Loading alerts...
+                                            </li>
+                                        </div>
+                                        <li class="border-top border-secondary text-center">
+                                            <a class="dropdown-item py-2 text-primary text-center font-weight-bold" href="/AuditLog">
+                                                See All Audit Logs
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+                            }
+
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-white d-flex align-items-center" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <div class="avatar-circle me-2 d-flex align-items-center justify-content-center bg-primary text-white font-weight-bold" style="width: 32px; height: 32px; border-radius: 50%;">
+                                        @User.Identity.Name?[0].ToString().ToUpper()
+                                    </div>
+                                    <span>@User.Identity.Name</span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark border-secondary bg-dark shadow-lg mt-2" aria-labelledby="navbarDropdown">
+                                    <li class="px-3 py-2 d-flex align-items-center justify-content-between" style="font-size: 0.8rem;">
+                                        <span class="text-secondary">Role</span>
+                                        <span class="badge bg-secondary">@User.FindFirst(ClaimTypes.Role)?.Value</span>
+                                    </li>
+                                    <li><hr class="dropdown-divider border-secondary"></li>
+                                    <li>
+                                        <a class="dropdown-item text-danger d-flex align-items-center" asp-controller="Account" asp-action="Logout">
+                                            <i class="fa-solid fa-arrow-right-from-bracket me-2"></i> Sign Out
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="btn btn-primary" asp-controller="Account" asp-action="Login">
+                                    <i class="fa-solid fa-right-to-bracket me-1"></i> Staff Login
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show glass-panel border-success text-white mb-4 d-flex align-items-center" role="alert">
+                    <i class="fa-solid fa-circle-check fs-4 me-3 text-success"></i>
+                    <div>@TempData["SuccessMessage"]</div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show glass-panel border-danger text-white mb-4 d-flex align-items-center" role="alert">
+                    <i class="fa-solid fa-circle-exclamation fs-4 me-3 text-danger"></i>
+                    <div>@TempData["ErrorMessage"]</div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="footer text-muted">
+        <div class="container text-center">
+            &copy; 2026 - EMS Portal - Advanced Employee Attendance & Workforce System
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("HR")))
+    {
+        <script>
+            let hasNewAlerts = false;
+
+            function loadNotifications() {
+                fetch('/api/AuditLogApi/recent')
+                    .then(res => res.json())
+                    .then(data => {
+                        const list = document.getElementById('notificationList');
+                        list.innerHTML = '';
+                        
+                        if (data && data.length > 0) {
+                            document.getElementById('notificationCount').innerText = data.length;
+                            
+                            data.forEach((log, index) => {
+                                const li = document.createElement('li');
+                                li.className = "px-3 py-2 border-bottom border-secondary hover-dark";
+                                li.style.transition = "background-color 0.2s ease";
+                                li.innerHTML = `
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="badge bg-secondary text-uppercase" style="font-size:0.65rem;">${log.action}</span>
+                                        <small class="text-secondary" style="font-size:0.7rem;">${log.timeAgo}</small>
+                                    </div>
+                                    <p class="mb-0 text-white text-truncate" style="font-size:0.8rem;" title="${log.details}">${log.details}</p>
+                                    <small class="text-muted" style="font-size:0.7rem;"><i class="fa-regular fa-user me-1"></i>${log.performedBy}</small>
+                                `;
+                                list.appendChild(li);
+                            });
+                            
+                            // Hide badge once clicked
+                            if (document.getElementById('notificationDropdown').classList.contains('show')) {
+                                document.getElementById('notificationBadge').style.display = "none";
+                                hasNewAlerts = false;
+                            } else if (hasNewAlerts) {
+                                document.getElementById('notificationBadge').style.display = "block";
+                            }
+                        } else {
+                            document.getElementById('notificationCount').innerText = "0";
+                            list.innerHTML = `<li class="px-3 py-4 text-center text-secondary">No alerts recorded today.</li>`;
+                            document.getElementById('notificationBadge').style.display = "none";
+                        }
+                    })
+                    .catch(err => {
+                        console.error("Failed to load notifications", err);
+                        const list = document.getElementById('notificationList');
+                        list.innerHTML = `<li class="px-3 py-4 text-center text-danger">Failed to load alerts.</li>`;
+                    });
+            }
+
+            // Check notifications on page load
+            document.addEventListener("DOMContentLoaded", function() {
+                // Initial load
+                loadNotifications();
+                // Set initial alert badge
+                hasNewAlerts = true;
+                document.getElementById('notificationBadge').style.display = "block";
+                
+                // Refresh list every 30 seconds
+                setInterval(loadNotifications, 30000);
+
+                // Listen for dropdown open event to dismiss badge
+                const dropdownEl = document.getElementById('notificationDropdown');
+                if (dropdownEl) {
+                    dropdownEl.addEventListener('click', function() {
+                        document.getElementById('notificationBadge').style.display = "none";
+                        hasNewAlerts = false;
+                    });
+                }
+            });
+        </script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

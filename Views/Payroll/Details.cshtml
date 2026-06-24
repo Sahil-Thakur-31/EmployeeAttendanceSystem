@@ -1,0 +1,163 @@
+@model EmployeeAttendanceSystem.Models.Payroll
+@{
+    ViewData["Title"] = $"Payslip - {System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(Model.Month)} {Model.Year}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
+            <h2 class="mb-0"><i class="fa-solid fa-receipt text-primary me-2"></i>Payslip Statement</h2>
+            <div class="d-flex gap-2">
+                <button onclick="window.print();" class="btn btn-primary">
+                    <i class="fa-solid fa-print me-1"></i> Print Payslip
+                </button>
+                <a asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
+            </div>
+        </div>
+
+        <!-- Printable payslip sheet -->
+        <div class="glass-panel p-5 bg-dark border border-secondary text-white shadow" id="printablePayslip" style="border-radius: 16px;">
+            <!-- Header -->
+            <div class="row pb-4 border-bottom border-secondary align-items-center">
+                <div class="col-sm-6">
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="fa-solid fa-network-wired text-primary me-2 fs-3"></i>
+                        <span class="fs-4 font-weight-bold tracking-wide">ENTERPRISE SYSTEMS INC.</span>
+                    </div>
+                    <p class="text-secondary mb-0" style="font-size:0.85rem;">
+                        100 Corporate Blvd, Tech City, IN 560001<br/>
+                        contact@enterprisesystems.com
+                    </p>
+                </div>
+                <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
+                    <h3 class="text-primary mb-1">PAYSLIP</h3>
+                    <h5 class="text-secondary mb-0">Period: @System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(Model.Month) @Model.Year</h5>
+                    <small class="text-muted">Issued: @Model.ProcessedDate.ToString("yyyy-MM-dd hh:mm tt")</small>
+                </div>
+            </div>
+
+            <!-- Metadata Details -->
+            <div class="row py-4 border-bottom border-secondary">
+                <div class="col-sm-6 mb-3 mb-sm-0">
+                    <h6 class="text-primary text-uppercase mb-3" style="font-size:0.8rem; letter-spacing:0.5px;">Employee Details</h6>
+                    <dl class="row mb-0" style="font-size:0.9rem;">
+                        <dt class="col-sm-4 text-secondary">Name</dt>
+                        <dd class="col-sm-8 text-white font-weight-bold">@Model.Employee?.FullName</dd>
+                        
+                        <dt class="col-sm-4 text-secondary">Email</dt>
+                        <dd class="col-sm-8 text-white">@Model.Employee?.Email</dd>
+                        
+                        <dt class="col-sm-4 text-secondary">Role</dt>
+                        <dd class="col-sm-8 text-white">@Model.Employee?.Role</dd>
+                    </dl>
+                </div>
+                <div class="col-sm-6">
+                    <h6 class="text-primary text-uppercase mb-3" style="font-size:0.8rem; letter-spacing:0.5px;">Payroll Summary</h6>
+                    <dl class="row mb-0" style="font-size:0.9rem;">
+                        <dt class="col-sm-5 text-secondary">Reference ID</dt>
+                        <dd class="col-sm-7 text-white font-weight-bold">#PAY-@Model.Id.ToString("D5")</dd>
+                        
+                        <dt class="col-sm-5 text-secondary">Basic Monthly Scale</dt>
+                        <dd class="col-sm-7 text-white">$@Model.Employee?.BaseSalary.ToString("N2")</dd>
+                        
+                        <dt class="col-sm-5 text-secondary">Release Status</dt>
+                        <dd class="col-sm-7 text-success font-weight-bold"><i class="fa-solid fa-circle-check me-1"></i> Paid & Audited</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Calculations Breakdown -->
+            <div class="row pt-4">
+                <div class="col-md-6 mb-4 mb-md-0 border-md-end border-secondary">
+                    <h6 class="text-success text-uppercase mb-3" style="font-size:0.8rem; letter-spacing:0.5px;"><i class="fa-solid fa-wallet me-1"></i> Earnings & Allowances</h6>
+                    <table class="table table-sm table-dark table-borderless text-white mb-0" style="font-size:0.9rem;">
+                        <tbody>
+                            <tr>
+                                <td class="text-secondary px-0">Basic Base Salary</td>
+                                <td class="text-end font-weight-bold px-0">$@Model.BaseSalary.ToString("N2")</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary px-0">Overtime Premium (Rate x 1.5)</td>
+                                <td class="text-end font-weight-bold text-success px-0">+$@Model.OvertimePay.ToString("N2")</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="col-md-6">
+                    <h6 class="text-danger text-uppercase mb-3" style="font-size:0.8rem; letter-spacing:0.5px;"><i class="fa-solid fa-hand-holding-dollar me-1"></i> Deductions & Absentees</h6>
+                    <table class="table table-sm table-dark table-borderless text-white mb-0" style="font-size:0.9rem;">
+                        <tbody>
+                            <tr>
+                                <td class="text-secondary px-0">Absenteeism Penalties (Daily rate base)</td>
+                                <td class="text-end font-weight-bold text-danger px-0">-$@Model.Deductions.ToString("N2")</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Net Salary Summary Banner -->
+            <div class="mt-5 p-4 rounded bg-dark border border-secondary text-white">
+                <div class="row align-items-center">
+                    <div class="col-sm-6">
+                        <h4 class="mb-1 text-primary">NET PAYABLE AMOUNT</h4>
+                        <p class="text-secondary mb-0" style="font-size:0.8rem;">All calculations audited and sealed under payroll system middleware rules.</p>
+                    </div>
+                    <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
+                        <h1 class="text-success font-weight-bold mb-0" style="text-shadow: 0 0 20px rgba(0, 230, 118, 0.3); font-size:2.5rem;">
+                            $@Model.NetSalary.ToString("N2")
+                        </h1>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signatures -->
+            <div class="row pt-5 mt-4">
+                <div class="col-6">
+                    <div style="width:150px; border-bottom:1px solid var(--text-secondary); margin-bottom:10px;"></div>
+                    <small class="text-secondary">Employee Signature</small>
+                </div>
+                <div class="col-6 text-end">
+                    <div class="d-inline-block text-start">
+                        <div class="font-weight-bold text-white mb-1"><i class="fa-solid fa-stamp text-primary me-1"></i> Audit Seal</div>
+                        <div style="width:150px; border-bottom:1px solid var(--text-secondary); margin-bottom:10px;"></div>
+                        <small class="text-secondary">Authorized HR Seal</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@media print {
+        body {
+            background: #ffffff !important;
+            color: #000000 !important;
+        }
+        .glass-panel {
+            background: #ffffff !important;
+            border: 1px solid #dee2e6 !important;
+            color: #000000 !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+        }
+        .text-white, dd, dt, th, td, h1, h2, h3, h4, h5, h6, .text-primary, .text-secondary, .text-success, .text-danger {
+            color: #000000 !important;
+            text-shadow: none !important;
+        }
+        .bg-dark {
+            background: #ffffff !important;
+            border-color: #dee2e6 !important;
+        }
+        .border-secondary {
+            border-color: #dee2e6 !important;
+        }
+        nav, footer, .btn, .d-print-none {
+            display: none !important;
+        }
+    }
+</style>

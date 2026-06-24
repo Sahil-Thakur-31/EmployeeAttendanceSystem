@@ -1,0 +1,99 @@
+@model IEnumerable<EmployeeAttendanceSystem.Models.Leave>
+@{
+    ViewData["Title"] = "My Leaves";
+}
+
+<div class="row g-4 mb-4">
+    <!-- Balances header -->
+    <div class="col-12">
+        <h2 class="mb-1"><i class="fa-solid fa-umbrella-beach text-primary me-2"></i>My Leave Management</h2>
+        <p class="text-secondary mb-0">Check your annual allowances, request time off, and monitor application approvals.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Apply Form -->
+    <div class="col-lg-4">
+        <div class="glass-panel">
+            <h4 class="mb-3">Request Time Off</h4>
+            <form asp-action="Apply" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label for="leaveType" class="text-secondary mb-2">Leave Category</label>
+                    <select class="form-select" name="type" id="leaveType" required>
+                        <option value="Casual">Casual Leave (@ViewBag.CasualBalance days left)</option>
+                        <option value="Sick">Sick Leave (@ViewBag.SickBalance days left)</option>
+                        <option value="Annual">Annual Leave (@ViewBag.AnnualBalance days left)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="startDate" class="text-secondary mb-2">Start Date</label>
+                    <input type="date" name="startDate" id="startDate" class="form-control" required min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="endDate" class="text-secondary mb-2">End Date</label>
+                    <input type="date" name="endDate" id="endDate" class="form-control" required min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+
+                <div class="mb-4">
+                    <label for="reason" class="text-secondary mb-2">Reason / Explanation</label>
+                    <textarea name="reason" id="reason" rows="3" class="form-control" placeholder="Describe reason for leave..." required maxLength="500"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-3 font-weight-bold">
+                    <i class="fa-solid fa-paper-plane me-1"></i> Submit Request
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- History list -->
+    <div class="col-lg-8">
+        <div class="glass-panel h-100">
+            <h4 class="mb-3">Your Leave History</h4>
+            <div class="table-responsive">
+                <table class="table table-dark table-glass table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Applied Date</th>
+                            <th>Leave Category</th>
+                            <th>Dates</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var leave in Model)
+                            {
+                                var duration = (leave.EndDate.Date - leave.StartDate.Date).Days + 1;
+                                <tr>
+                                    <td>@leave.AppliedDate.ToString("yyyy-MM-dd")</td>
+                                    <td><span class="badge bg-secondary text-uppercase">@leave.Type</span></td>
+                                    <td>
+                                        <div class="text-white font-weight-bold">@leave.StartDate.ToString("yyyy-MM-dd") to @leave.EndDate.ToString("yyyy-MM-dd")</div>
+                                        <small class="text-secondary">Duration: @duration day(s)</small>
+                                    </td>
+                                    <td style="max-width: 200px; overflow-wrap: break-word;">@leave.Reason</td>
+                                    <td>
+                                        <span class="badge @(leave.Status == "Approved" ? "badge-active" : leave.Status == "Pending" ? "badge-pending" : "badge-rejected")">@leave.Status</span>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-secondary">You haven't requested any leaves yet.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

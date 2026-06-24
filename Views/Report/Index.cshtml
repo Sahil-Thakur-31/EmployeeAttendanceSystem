@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "Reports Center";
+}
+
+<div class="mb-4">
+    <h2 class="mb-1"><i class="fa-solid fa-file-excel text-primary me-2"></i>Reporting & Data Exports</h2>
+    <p class="text-secondary mb-0">Generate corporate spreadsheets containing workforce attendance records, GPS clock logs, or processed payroll sheets.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Attendance Reports -->
+    <div class="col-md-6">
+        <div class="glass-panel h-100">
+            <h4 class="mb-3 text-primary"><i class="fa-solid fa-clock-rotate-left me-2"></i>Attendance Reports</h4>
+            <p class="text-secondary mb-4">Export historical check-ins, durations, work types (Office/Remote/Field), and validation coordinates.</p>
+            
+            <form action="/Report/ExportAttendanceExcel" method="get" id="attendanceReportForm">
+                <div class="mb-4">
+                    <label for="reportDate" class="text-secondary mb-2">Specific Date (Optional)</label>
+                    <input type="date" name="date" id="reportDate" class="form-control" />
+                    <small class="text-muted mt-1 d-block">Leave blank to export the entire history database.</small>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="fa-solid fa-file-excel me-1"></i> Export Excel (.xlsx)
+                    </button>
+                    <button type="button" onclick="exportCsv();" class="btn btn-secondary px-3">
+                        <i class="fa-solid fa-file-csv me-1"></i> Export CSV
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Payroll Reports -->
+    <div class="col-md-6">
+        <div class="glass-panel h-100">
+            <h4 class="mb-3 text-success"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Payroll Reports</h4>
+            <p class="text-secondary mb-4">Export consolidated spreadsheets for completed monthly payouts showing gross salaries, deductions, and net figures.</p>
+            
+            <form action="/Report/ExportPayrollExcel" method="get">
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <label for="payrollMonth" class="text-secondary mb-2">Payroll Month</label>
+                        <select name="month" id="payrollMonth" class="form-select">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                <option value="@m" selected="@(m == ViewBag.SelectedMonth)">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(m)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label for="payrollYear" class="text-secondary mb-2">Payroll Year</label>
+                        <select name="year" id="payrollYear" class="form-select">
+                            @for (int y = DateTime.Today.Year - 2; y <= DateTime.Today.Year + 1; y++)
+                            {
+                                <option value="@y" selected="@(y == ViewBag.SelectedYear)">@y</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-3" style="background: var(--accent-success); box-shadow: 0 4px 14px rgba(0, 230, 118, 0.3);">
+                    <i class="fa-solid fa-file-excel me-1"></i> Generate Payroll Spreadsheet
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function exportCsv() {
+            var date = document.getElementById('reportDate').value;
+            var url = '/Report/ExportAttendanceCsv';
+            if (date) {
+                url += '?date=' + date;
+            }
+            window.location.href = url;
+        }
+    </script>
+}

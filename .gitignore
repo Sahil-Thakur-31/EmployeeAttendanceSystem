@@ -1,0 +1,7 @@
+[Bb]in/
+[Oo]bj/
+*.db-shm
+*.db-wal
+.DS_Store
+*.user
+*.suo

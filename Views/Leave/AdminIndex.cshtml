@@ -1,0 +1,197 @@
+@model IEnumerable<EmployeeAttendanceSystem.Models.Leave>
+@{
+    ViewData["Title"] = "Leave Approvals";
+    var myLeaves = (List<EmployeeAttendanceSystem.Models.Leave>)(ViewBag.MyLeaves ?? new List<EmployeeAttendanceSystem.Models.Leave>());
+}
+
+<div class="mb-4">
+    <h2 class="mb-1"><i class="fa-solid fa-umbrella-beach text-primary me-2"></i>Leave Portal</h2>
+    <p class="text-secondary mb-0">Evaluate employee leave applications, check remaining balances, or apply for your own leaves.</p>
+</div>
+
+<!-- Tabs Navigation -->
+<ul class="nav nav-tabs mb-4 border-secondary" id="leaveTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active text-white bg-transparent border-0 border-bottom border-primary pb-2 px-3 me-2" id="staff-leaves-tab" data-bs-toggle="tab" data-bs-target="#staff-leaves" type="button" role="tab" aria-controls="staff-leaves" aria-selected="true" style="font-weight:500;">
+            <i class="fa-solid fa-envelope-open-text me-1 text-primary"></i> Staff Applications
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link text-white bg-transparent border-0 pb-2 px-3" id="my-leaves-tab" data-bs-toggle="tab" data-bs-target="#my-leaves" type="button" role="tab" aria-controls="my-leaves" aria-selected="false" style="font-weight:500;">
+            <i class="fa-solid fa-user-shield me-1 text-primary"></i> My Leaves & Request
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="leaveTabsContent">
+    
+    <!-- Tab 1: Staff Applications -->
+    <div class="tab-pane fade show active" id="staff-leaves" role="tabpanel" aria-labelledby="staff-leaves-tab">
+        <div class="glass-panel">
+            <h4 class="mb-3 text-secondary">All Staff Leave Requests</h4>
+            <div class="table-responsive">
+                <table class="table table-dark table-glass table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Applied Date</th>
+                            <th>Employee</th>
+                            <th>Leave Details</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var leave in Model)
+                            {
+                                var duration = (leave.EndDate.Date - leave.StartDate.Date).Days + 1;
+                                <tr>
+                                    <td>@leave.AppliedDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="font-weight-bold">
+                                        <div>@leave.Employee?.FullName</div>
+                                        <small class="text-secondary text-muted" style="font-size:0.75rem;">@leave.Employee?.Email</small>
+                                    </td>
+                                    <td>
+                                        <div class="badge bg-secondary text-uppercase">@leave.Type Leave</div>
+                                        <div class="mt-1 text-white">@leave.StartDate.ToString("yyyy-MM-dd") to @leave.EndDate.ToString("yyyy-MM-dd")</div>
+                                        <small class="text-secondary">Duration: @duration day(s)</small>
+                                    </td>
+                                    <td style="max-width: 250px; overflow-wrap: break-word;">@leave.Reason</td>
+                                    <td>
+                                        <span class="badge @(leave.Status == "Approved" ? "badge-active" : leave.Status == "Pending" ? "badge-pending" : "badge-rejected")">@leave.Status</span>
+                                        @if (leave.Status != "Pending" && !string.IsNullOrEmpty(leave.ApprovedBy))
+                                        {
+                                            <div class="text-secondary text-muted mt-1" style="font-size:0.75rem;">By: @leave.ApprovedBy</div>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        @if (leave.Status == "Pending")
+                                        {
+                                            <div class="d-flex justify-content-end gap-2">
+                                                <form asp-action="Approve" asp-route-id="@leave.Id" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-primary py-1 px-2" style="font-size:0.8rem; background: var(--accent-success); box-shadow:none;">
+                                                        <i class="fa-solid fa-check"></i> Approve
+                                                    </button>
+                                                </form>
+                                                <form asp-action="Reject" asp-route-id="@leave.Id" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-secondary text-danger py-1 px-2" style="font-size:0.8rem;">
+                                                        <i class="fa-solid fa-xmark"></i> Reject
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-secondary" style="font-size:0.85rem;">Action Completed</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-secondary">No leave applications registered.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tab 2: My Leaves & Request Form -->
+    <div class="tab-pane fade" id="my-leaves" role="tabpanel" aria-labelledby="my-leaves-tab">
+        <div class="row g-4">
+            
+            <!-- Apply Form -->
+            <div class="col-lg-4">
+                <div class="glass-panel">
+                    <h4 class="mb-3">Request Leave</h4>
+                    <form asp-action="Apply" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label for="leaveType" class="text-secondary mb-2">Leave Category</label>
+                            <select class="form-select text-white bg-dark border-secondary" name="type" id="leaveType" required>
+                                <option value="Casual">Casual Leave (@ViewBag.CasualBalance days left)</option>
+                                <option value="Sick">Sick Leave (@ViewBag.SickBalance days left)</option>
+                                <option value="Annual">Annual Leave (@ViewBag.AnnualBalance days left)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="startDate" class="text-secondary mb-2">Start Date</label>
+                            <input type="date" name="startDate" id="startDate" class="form-control" required min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="endDate" class="text-secondary mb-2">End Date</label>
+                            <input type="date" name="endDate" id="endDate" class="form-control" required min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="reason" class="text-secondary mb-2">Reason / Explanation</label>
+                            <textarea name="reason" id="reason" rows="3" class="form-control" placeholder="Describe reason for leave..." required maxLength="500"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-3 font-weight-bold">
+                            <i class="fa-solid fa-paper-plane me-1"></i> Submit Request
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Personal Leave History -->
+            <div class="col-lg-8">
+                <div class="glass-panel h-100">
+                    <h4 class="mb-3">My Leave History</h4>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-glass table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Applied Date</th>
+                                    <th>Leave Category</th>
+                                    <th>Dates</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (myLeaves.Any())
+                                {
+                                    @foreach (var leave in myLeaves)
+                                    {
+                                        var duration = (leave.EndDate.Date - leave.StartDate.Date).Days + 1;
+                                        <tr>
+                                            <td>@leave.AppliedDate.ToString("yyyy-MM-dd")</td>
+                                            <td><span class="badge bg-secondary text-uppercase">@leave.Type</span></td>
+                                            <td>
+                                                <div class="text-white font-weight-bold">@leave.StartDate.ToString("yyyy-MM-dd") to @leave.EndDate.ToString("yyyy-MM-dd")</div>
+                                                <small class="text-secondary">Duration: @duration day(s)</small>
+                                            </td>
+                                            <td style="max-width: 200px; overflow-wrap: break-word;">@leave.Reason</td>
+                                            <td>
+                                                <span class="badge @(leave.Status == "Approved" ? "badge-active" : leave.Status == "Pending" ? "badge-pending" : "badge-rejected")">@leave.Status</span>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-secondary">You haven't requested any leaves yet.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

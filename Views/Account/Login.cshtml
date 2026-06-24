@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "Staff Login";
+    Layout = "_Layout";
+}
+
+<div class="auth-bg">
+    <div class="auth-orb orb-1"></div>
+    <div class="auth-orb orb-2"></div>
+</div>
+
+<div class="row justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="col-md-5 col-lg-4">
+        <div class="glass-panel text-center p-5 shadow-lg">
+            <i class="fa-solid fa-user-shield text-primary mb-4" style="font-size: 3.5rem; text-shadow: 0 0 20px var(--accent-glow);"></i>
+            <h2 class="mb-2">Welcome Back</h2>
+            <p class="text-secondary mb-4">Enterprise Workforce Sign-In</p>
+
+            <form asp-action="Login" method="post" asp-route-returnUrl="@ViewData["ReturnUrl"]">
+                @Html.AntiForgeryToken()
+                
+                <div class="text-start mb-3">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" style="font-size: 0.9rem;"></div>
+                </div>
+
+                <div class="form-floating mb-3 text-start">
+                    <input type="email" name="email" class="form-control" id="emailInput" placeholder="name@company.com" required autocomplete="username">
+                    <label for="emailInput" class="text-secondary">Email address</label>
+                </div>
+                
+                <div class="form-floating mb-4 text-start">
+                    <input type="password" name="password" class="form-control" id="passwordInput" placeholder="Password" required autocomplete="current-password">
+                    <label for="passwordInput" class="text-secondary">Password</label>
+                </div>
+
+                <button class="btn btn-primary w-100 py-3 mb-3" type="submit">
+                    <i class="fa-solid fa-right-to-bracket me-2"></i> Log In
+                </button>
+            </form>
+            
+            <div class="mt-4 pt-3 border-top border-secondary">
+                <span class="text-secondary" style="font-size: 0.85rem;">Demo logins:</span>
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-2" style="font-size: 0.8rem;">
+                    <span class="badge bg-dark border border-secondary text-light">Admin: admin@company.com (Admin@123)</span>
+                    <span class="badge bg-dark border border-secondary text-light">HR: hr@company.com (HR@123)</span>
+                    <span class="badge bg-dark border border-secondary text-light">Employee: emp@company.com (Emp@123)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

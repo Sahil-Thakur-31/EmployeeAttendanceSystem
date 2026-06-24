@@ -1,0 +1,498 @@
+@using System.Security.Claims
+@{
+    ViewData["Title"] = "Dashboard";
+    var role = User.FindFirst(ClaimTypes.Role)?.Value;
+    bool isAdminOrHr = role == "Admin" || role == "HR";
+}
+
+<div class="container mt-2">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-1">Welcome back, @User.Identity?.Name</h1>
+            <p class="text-secondary mb-0">System Current Time: @DateTime.Now.ToString("dddd, dd MMMM yyyy")</p>
+        </div>
+        <div class="glass-panel py-2 px-3 border-secondary d-flex align-items-center">
+            <i class="fa-solid fa-user-shield text-primary me-2"></i>
+            <span class="text-secondary font-weight-bold">Role: </span>
+            <span class="badge bg-primary ms-2">@role</span>
+        </div>
+    </div>
+
+    @if (isAdminOrHr)
+    {
+        <!-- ADMIN / HR DASHBOARD -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-9">
+                <div class="row g-4 h-100">
+                    <div class="col-md-6 col-xl-3">
+                        <div class="glass-panel stat-card shadow-sm h-100">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-secondary text-uppercase mb-1" style="font-size: 0.8rem;">Total Employees</h6>
+                                    <h2 class="mb-0">@ViewBag.TotalEmployees</h2>
+                                </div>
+                                <i class="fa-solid fa-users text-primary fs-2"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="glass-panel stat-card success shadow-sm h-100">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-secondary text-uppercase mb-1" style="font-size: 0.8rem;">Active Staff</h6>
+                                    <h2 class="mb-0">@ViewBag.ActiveEmployees</h2>
+                                </div>
+                                <i class="fa-solid fa-user-check text-success fs-2"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="glass-panel stat-card warning shadow-sm h-100">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-secondary text-uppercase mb-1" style="font-size: 0.8rem;">Checked In Today</h6>
+                                    <h2 class="mb-0">@ViewBag.CheckedInToday</h2>
+                                </div>
+                                <i class="fa-solid fa-clock text-warning fs-2"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="glass-panel stat-card danger shadow-sm h-100">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-secondary text-uppercase mb-1" style="font-size: 0.8rem;">Pending Leaves</h6>
+                                    <h2 class="mb-0">@ViewBag.PendingLeaves</h2>
+                                </div>
+                                <i class="fa-solid fa-envelope-open-text text-danger fs-2"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3">
+                <div class="glass-panel shadow-sm h-100">
+                    <h5 class="mb-3"><i class="fa-solid fa-location-dot text-primary me-2"></i>My Time Clock</h5>
+                    @{
+                        var todayAtt = (EmployeeAttendanceSystem.Models.Attendance?)ViewBag.TodayAttendance;
+                    }
+                    @if (todayAtt == null)
+                    {
+                        <form asp-controller="Attendance" asp-action="CheckIn" method="post" id="clockForm">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="latitude" id="latField" value="12.971598">
+                            <input type="hidden" name="longitude" id="lonField" value="77.594566">
+                            
+                            <div class="mb-2">
+                                <select class="form-select form-select-sm text-white bg-dark border-secondary" name="workType" id="workType" style="font-size:0.8rem;">
+                                    <option value="Office">Office Work</option>
+                                    <option value="Remote">Remote</option>
+                                    <option value="Field">Field Duty</option>
+                                </select>
+                            </div>
+                            
+                            <div class="location-tester mb-2 p-1 px-2 rounded bg-dark border border-secondary" style="font-size: 0.75rem;">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-muted">GPS:</span>
+                                    <span id="locModeLabel" class="text-success font-weight-bold">Office Mock</span>
+                                </div>
+                                <div class="text-secondary text-truncate" id="coordsDisplay">12.971598, 77.594566</div>
+                                <button type="button" class="btn btn-link text-decoration-none btn-sm p-0 mt-1" style="font-size: 0.7rem;" onclick="toggleLocationMode()">
+                                    Use Real GPS
+                                </button>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary btn-sm w-100 py-2 font-weight-bold">
+                                <i class="fa-solid fa-right-to-bracket me-1"></i> Clock In
+                            </button>
+                        </form>
+                    }
+                    else if (todayAtt.CheckOutTime == null)
+                    {
+                        <div class="text-center">
+                            <div class="badge bg-success mb-2" style="font-size:0.75rem;">Clocked In @todayAtt.CheckInTime?.ToString("hh:mm tt")</div>
+                            
+                            <form asp-controller="Attendance" asp-action="CheckOut" method="post" id="clockOutForm">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="latitude" id="outLatField" value="12.971598">
+                                <input type="hidden" name="longitude" id="outLonField" value="77.594566">
+                                
+                                <div class="location-tester mb-2 p-1 px-2 rounded bg-dark border border-secondary text-start" style="font-size: 0.75rem;">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">GPS:</span>
+                                        <span id="outLocModeLabel" class="text-success font-weight-bold">Office Mock</span>
+                                    </div>
+                                    <div class="text-secondary text-truncate" id="outCoordsDisplay">12.971598, 77.594566</div>
+                                    <button type="button" class="btn btn-link text-decoration-none btn-sm p-0 mt-1" style="font-size: 0.7rem;" onclick="toggleOutLocationMode()">
+                                        Use Real GPS
+                                    </button>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-primary btn-sm w-100 py-2 btn-danger text-white">
+                                    <i class="fa-solid fa-right-from-bracket me-1"></i> Clock Out
+                                </button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-2">
+                            <i class="fa-solid fa-circle-check text-success mb-1" style="font-size: 1.2rem;"></i>
+                            <h6 class="mb-0" style="font-size:0.85rem;">Shift Complete</h6>
+                            <small class="text-muted" style="font-size: 0.75rem;">Hours: @todayAtt.WorkHours.ToString("F2") hrs</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Recent Attendances -->
+            <div class="col-12">
+                <div class="glass-panel shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="mb-0"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Recent Check-Ins</h4>
+                        <a asp-controller="Attendance" asp-action="Index" class="btn btn-secondary btn-sm">View All Logs</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-glass table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Time</th>
+                                    <th>Work Type</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.RecentAttendance != null && ((List<EmployeeAttendanceSystem.Models.Attendance>)ViewBag.RecentAttendance).Any())
+                                {
+                                    @foreach (var att in (List<EmployeeAttendanceSystem.Models.Attendance>)ViewBag.RecentAttendance)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="font-weight-bold text-white">@att.Employee?.FullName</div>
+                                                <small class="text-secondary text-muted">@att.Employee?.Email</small>
+                                            </td>
+                                            <td>
+                                                <div>@att.CheckInTime?.ToString("hh:mm tt")</div>
+                                                <small class="text-secondary">@att.Date.ToString("yyyy-MM-dd")</small>
+                                            </td>
+                                            <td><span class="badge bg-secondary text-uppercase">@att.WorkType</span></td>
+                                            <td>
+                                                <span class="badge @(att.Status == "Present" ? "badge-active" : "badge-pending")">@att.Status</span>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 text-secondary">No check-ins logged today.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- EMPLOYEE DASHBOARD -->
+        <div class="row g-4 mb-4">
+            <!-- Leave Balances -->
+            <div class="col-md-8">
+                <div class="glass-panel shadow-sm h-100">
+                    <h4 class="mb-4"><i class="fa-solid fa-umbrella-beach text-primary me-2"></i>Your Leave Balances</h4>
+                    <div class="row g-3">
+                        <div class="col-4">
+                            <div class="text-center p-3 rounded bg-dark border border-secondary">
+                                <h3 class="text-primary">@ViewBag.SickLeaves</h3>
+                                <span class="text-secondary text-uppercase" style="font-size: 0.75rem;">Sick Leaves</span>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-center p-3 rounded bg-dark border border-secondary">
+                                <h3 class="text-success">@ViewBag.CasualLeaves</h3>
+                                <span class="text-secondary text-uppercase" style="font-size: 0.75rem;">Casual Leaves</span>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-center p-3 rounded bg-dark border border-secondary">
+                                <h3 class="text-warning">@ViewBag.AnnualLeaves</h3>
+                                <span class="text-secondary text-uppercase" style="font-size: 0.75rem;">Annual Leaves</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Action: Check-in / Out Widget -->
+            <div class="col-md-4">
+                <div class="glass-panel shadow-sm h-100">
+                    <h4 class="mb-3"><i class="fa-solid fa-location-dot text-primary me-2"></i>Time Clock</h4>
+                    
+                    @{
+                        var todayAtt = (EmployeeAttendanceSystem.Models.Attendance?)ViewBag.TodayAttendance;
+                    }
+
+                    @if (todayAtt == null)
+                    {
+                        <!-- Check In Form -->
+                        <form asp-controller="Attendance" asp-action="CheckIn" method="post" id="clockForm">
+                            @Html.AntiForgeryToken()
+                            
+                            <input type="hidden" name="latitude" id="latField" value="12.971598">
+                            <input type="hidden" name="longitude" id="lonField" value="77.594566">
+
+                            <div class="mb-3">
+                                <label for="workType" class="text-secondary mb-2">Work Mode</label>
+                                <select class="form-select" name="workType" id="workType">
+                                    <option value="Office">Office Work (Location Restricted)</option>
+                                    <option value="Remote">Work From Home (Remote)</option>
+                                    <option value="Field">On Field Duty</option>
+                                </select>
+                            </div>
+
+                            <div class="location-tester mb-3 p-2 rounded bg-dark border border-secondary" style="font-size: 0.85rem;">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-muted">Location Mode:</span>
+                                    <span id="locModeLabel" class="text-success font-weight-bold">Office Mock</span>
+                                </div>
+                                <div class="text-secondary" id="coordsDisplay">Coords: 12.971598, 77.594566 (Within 200m)</div>
+                                <button type="button" class="btn btn-link text-decoration-none btn-sm p-0 mt-2 text-primary" onclick="toggleLocationMode()">
+                                    <i class="fa-solid fa-location-crosshairs me-1"></i> Use My Real Location
+                                </button>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-3 font-weight-bold">
+                                <i class="fa-solid fa-right-to-bracket me-2"></i> Clock In
+                            </button>
+                        </form>
+                    }
+                    else if (todayAtt.CheckOutTime == null)
+                    {
+                        <!-- Checked In, Need Check-out -->
+                        <div class="text-center py-2">
+                            <div class="badge bg-success mb-3 p-2 px-3">Checked In</div>
+                            <h5 class="mb-2">Logged in at: @todayAtt.CheckInTime?.ToString("hh:mm tt")</h5>
+                            <p class="text-secondary mb-4">Mode: <span class="badge bg-secondary">@todayAtt.WorkType</span></p>
+                            
+                            <form asp-controller="Attendance" asp-action="CheckOut" method="post" id="clockOutForm">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="latitude" id="outLatField" value="12.971598">
+                                <input type="hidden" name="longitude" id="outLonField" value="77.594566">
+
+                                <div class="location-tester mb-3 p-2 rounded bg-dark border border-secondary text-start" style="font-size: 0.85rem;">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">Location Mode:</span>
+                                        <span id="outLocModeLabel" class="text-success font-weight-bold">Office Mock</span>
+                                    </div>
+                                    <div class="text-secondary" id="outCoordsDisplay">Coords: 12.971598, 77.594566</div>
+                                    <button type="button" class="btn btn-link text-decoration-none btn-sm p-0 mt-2 text-primary" onclick="toggleOutLocationMode()">
+                                        <i class="fa-solid fa-location-crosshairs me-1"></i> Use My Real Location
+                                    </button>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100 py-3 btn-danger text-white">
+                                    <i class="fa-solid fa-right-from-bracket me-2"></i> Clock Out
+                                </button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <!-- Completed Day -->
+                        <div class="text-center py-4">
+                            <i class="fa-solid fa-circle-check text-success fs-1 mb-3"></i>
+                            <h5>Shift Complete</h5>
+                            <p class="text-secondary mb-2">Total Hours Worked: @todayAtt.WorkHours:F2 hrs</p>
+                            <small class="text-muted">Check-in: @todayAtt.CheckInTime?.ToString("hh:mm tt") | Check-out: @todayAtt.CheckOutTime?.ToString("hh:mm tt")</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Recent Attendance History -->
+            <div class="col-md-6">
+                <div class="glass-panel shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="mb-0"><i class="fa-solid fa-history text-primary me-2"></i>Recent Attendance</h4>
+                        <a asp-controller="Attendance" asp-action="Index" class="btn btn-secondary btn-sm">All History</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-glass table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>In</th>
+                                    <th>Out</th>
+                                    <th>Hours</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.RecentAttendance != null && ((List<EmployeeAttendanceSystem.Models.Attendance>)ViewBag.RecentAttendance).Any())
+                                {
+                                    @foreach (var att in (List<EmployeeAttendanceSystem.Models.Attendance>)ViewBag.RecentAttendance)
+                                    {
+                                        <tr>
+                                            <td>@att.Date.ToString("yyyy-MM-dd")</td>
+                                            <td>@att.CheckInTime?.ToString("hh:mm tt")</td>
+                                            <td>@(att.CheckOutTime?.ToString("hh:mm tt") ?? "--")</td>
+                                            <td>@(att.CheckOutTime != null ? $"{att.WorkHours:F2}h" : "--")</td>
+                                            <td>
+                                                <span class="badge @(att.Status == "Present" ? "badge-active" : "badge-pending")">@att.Status</span>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center text-secondary py-3">No history recorded yet.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Leaves History -->
+            <div class="col-md-6">
+                <div class="glass-panel shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="mb-0"><i class="fa-solid fa-umbrella-beach text-primary me-2"></i>Recent Leaves</h4>
+                        <a asp-controller="Leave" asp-action="Index" class="btn btn-secondary btn-sm">All Leaves</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-glass table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Leave Type</th>
+                                    <th>Dates</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.RecentLeaves != null && ((List<EmployeeAttendanceSystem.Models.Leave>)ViewBag.RecentLeaves).Any())
+                                {
+                                    @foreach (var leave in (List<EmployeeAttendanceSystem.Models.Leave>)ViewBag.RecentLeaves)
+                                    {
+                                        <tr>
+                                            <td><span class="badge bg-secondary text-uppercase">@leave.Type</span></td>
+                                            <td>
+                                                <div>@leave.StartDate.ToString("MM-dd") to @leave.EndDate.ToString("MM-dd")</div>
+                                                <small class="text-secondary">@(((leave.EndDate - leave.StartDate).Days + 1)) day(s)</small>
+                                            </td>
+                                            <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">@leave.Reason</td>
+                                            <td>
+                                                <span class="badge @(leave.Status == "Approved" ? "badge-active" : leave.Status == "Pending" ? "badge-pending" : "badge-rejected")">@leave.Status</span>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-secondary py-3">No leave requests found.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        let isRealLocation = false;
+
+        function toggleLocationMode() {
+            isRealLocation = !isRealLocation;
+            const modeLabel = document.getElementById('locModeLabel');
+            const display = document.getElementById('coordsDisplay');
+            const latField = document.getElementById('latField');
+            const lonField = document.getElementById('lonField');
+
+            if (isRealLocation) {
+                modeLabel.innerText = "Real GPS Device";
+                modeLabel.className = "text-warning font-weight-bold";
+                display.innerText = "Requesting device coordinates...";
+
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        display.innerText = `Coords: ${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+                        latField.value = lat;
+                        lonField.value = lon;
+                    },
+                    (error) => {
+                        display.innerText = "GPS error: " + error.message + ". Reverted to mock coordinates.";
+                        isRealLocation = false;
+                        modeLabel.innerText = "Office Mock";
+                        modeLabel.className = "text-success font-weight-bold";
+                        latField.value = "12.971598";
+                        lonField.value = "77.594566";
+                    }
+                );
+            } else {
+                modeLabel.innerText = "Office Mock";
+                modeLabel.className = "text-success font-weight-bold";
+                display.innerText = "Coords: 12.971598, 77.594566 (Within 200m)";
+                latField.value = "12.971598";
+                lonField.value = "77.594566";
+            }
+        }
+
+        let isOutRealLocation = false;
+        function toggleOutLocationMode() {
+            isOutRealLocation = !isOutRealLocation;
+            const modeLabel = document.getElementById('outLocModeLabel');
+            const display = document.getElementById('outCoordsDisplay');
+            const latField = document.getElementById('outLatField');
+            const lonField = document.getElementById('outLonField');
+
+            if (isOutRealLocation) {
+                modeLabel.innerText = "Real GPS Device";
+                modeLabel.className = "text-warning font-weight-bold";
+                display.innerText = "Requesting device coordinates...";
+
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        display.innerText = `Coords: ${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+                        latField.value = lat;
+                        lonField.value = lon;
+                    },
+                    (error) => {
+                        display.innerText = "GPS error: " + error.message + ". Reverted to mock coordinates.";
+                        isOutRealLocation = false;
+                        modeLabel.innerText = "Office Mock";
+                        modeLabel.className = "text-success font-weight-bold";
+                        latField.value = "12.971598";
+                        lonField.value = "77.594566";
+                    }
+                );
+            } else {
+                modeLabel.innerText = "Office Mock";
+                modeLabel.className = "text-success font-weight-bold";
+                display.innerText = "Coords: 12.971598, 77.594566";
+                latField.value = "12.971598";
+                lonField.value = "77.594566";
+            }
+        }
+    </script>
+}
